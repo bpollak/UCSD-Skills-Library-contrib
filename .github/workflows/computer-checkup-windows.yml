@@ -1,0 +1,26 @@
+name: Computer Checkup Windows test
+on:
+  push:
+    branches: [checkup-windows-qa-20261215]
+permissions:
+  contents: read
+jobs:
+  windows-test:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test under Windows PowerShell
+        shell: powershell
+        run: |
+          $script = Join-Path $PWD 'community/computer-checkup/scripts/check-windows.ps1'
+          $lines = @(& powershell.exe -NoProfile -NonInteractive -File $script)
+          if ($LASTEXITCODE -ne 0) { throw 'Collector failed' }
+          foreach ($name in 'sample','cpu_busy_pct','available_MiB','pages_read_per_sec','disk_busy_pct','disk_queue') {
+            if (@($lines -match "^$name=[0-9]+$").Count -ne 3) { throw "Missing readings for $name" }
+          }
+          if (!($lines -match '^free_GiB=') -or !($lines -match '^RAM_MiB=')) { throw 'Storage or memory capacity missing' }
+          if ($lines -match '(?i)https?:|[a-z]:\\|@') { throw 'Unexpected path or identifier' }
+          Write-Output 'PASS: three native samples under Windows PowerShell, capacity and CPU, memory, disk, no paths or email addresses.'
