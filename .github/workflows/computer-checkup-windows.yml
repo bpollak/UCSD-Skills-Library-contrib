@@ -16,7 +16,7 @@ jobs:
         shell: powershell
         run: |
           $script = Join-Path $PWD 'community/computer-checkup/scripts/check-windows.ps1'
-          $lines = @(& powershell.exe -NoProfile -NonInteractive -File $script)
+          $lines = @(& "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -File $script)
           if ($LASTEXITCODE -ne 0) { throw 'Collector failed' }
           foreach ($name in 'sample','cpu_busy_pct','available_MiB','pages_read_per_sec','disk_busy_pct','disk_queue') {
             if (@($lines -match "^$name=[0-9]+$").Count -ne 3) { throw "Missing readings for $name" }
